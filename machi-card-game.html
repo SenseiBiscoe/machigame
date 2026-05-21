@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>まちインタビュー – Town Interview Card Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+  :root {
+    --red: #e63946;
+    --navy: #1d2d44;
+    --cream: #f8f5ee;
+    --gold: #f4a535;
+    --white: #fff;
+    --shadow: 0 8px 32px rgba(29,45,68,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+    background: var(--navy);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 12px 40px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* decorative circles */
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  body::before {
+    width: 420px; height: 420px;
+    background: radial-gradient(circle, rgba(230,57,70,0.18) 0%, transparent 70%);
+    top: -120px; right: -120px;
+  }
+  body::after {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(244,165,53,0.13) 0%, transparent 70%);
+    bottom: -80px; left: -80px;
+  }
+
+  header {
+    text-align: center;
+    padding: 32px 0 18px;
+    position: relative;
+  }
+
+  .title-jp {
+    font-size: 2.6rem;
+    font-weight: 900;
+    color: var(--cream);
+    letter-spacing: 0.12em;
+    line-height: 1;
+  }
+
+  .title-en {
+    font-size: 0.9rem;
+    color: var(--gold);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .divider {
+    width: 60px; height: 4px;
+    background: var(--red);
+    margin: 14px auto;
+    border-radius: 2px;
+  }
+
+  /* Mode selector */
+  .mode-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 50px;
+    padding: 5px;
+  }
+
+  .mode-btn {
+    padding: 8px 20px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: all 0.2s;
+    color: rgba(255,255,255,0.5);
+    background: transparent;
+  }
+
+  .mode-btn.active {
+    background: var(--red);
+    color: white;
+    box-shadow: 0 4px 12px rgba(230,57,70,0.4);
+  }
+
+  /* Card area */
+  .card-area {
+    width: 100%;
+    max-width: 480px;
+    perspective: 1200px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    width: 100%;
+    min-height: 260px;
+    border-radius: 22px;
+    background: var(--cream);
+    box-shadow: var(--shadow), 0 0 0 4px rgba(244,165,53,0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 32px;
+    text-align: center;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(.4,0,.2,1), opacity 0.3s;
+    cursor: default;
+    user-select: none;
+  }
+
+  .card.flip-out {
+    transform: rotateY(90deg) scale(0.92);
+    opacity: 0;
+  }
+
+  .card.flip-in {
+    animation: flipIn 0.5s cubic-bezier(.4,0,.2,1) forwards;
+  }
+
+  @keyframes flipIn {
+    from { transform: rotateY(-90deg) scale(0.92); opacity: 0; }
+    to   { transform: rotateY(0deg) scale(1); opacity: 1; }
+  }
+
+  .card-tag {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 50px;
+  }
+
+  .tag-ask   { background: var(--red); }
+  .tag-reply { background: var(--navy); }
+  .tag-wild  { background: var(--gold); color: var(--navy); }
+
+  .card-number {
+    position: absolute;
+    top: 16px; right: 20px;
+    font-size: 0.75rem;
+    color: rgba(29,45,68,0.3);
+    font-weight: 700;
+  }
+
+  .hiragana-q {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  .romaji-hint {
+    font-size: 0.82rem;
+    color: rgba(29,45,68,0.45);
+    font-style: italic;
+    margin-bottom: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  .english-sub {
+    font-size: 0.88rem;
+    color: rgba(29,45,68,0.6);
+    border-top: 1px dashed rgba(29,45,68,0.15);
+    padding-top: 12px;
+    width: 100%;
+  }
+
+  .hint-toggle {
+    margin-top: 10px;
+    background: none;
+    border: 1.5px solid rgba(29,45,68,0.2);
+    border-radius: 50px;
+    padding: 5px 16px;
+    font-size: 0.75rem;
+    color: rgba(29,45,68,0.5);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .hint-toggle:hover { border-color: var(--red); color: var(--red); }
+
+  /* Answer scaffold */
+  .answer-scaffold {
+    background: rgba(29,45,68,0.06);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    width: 100%;
+    font-size: 0.9rem;
+    color: var(--navy);
+    text-align: left;
+    display: none;
+  }
+  .answer-scaffold.visible { display: block; }
+  .answer-scaffold .label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--red);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+
+  .btn {
+    padding: 13px 28px;
+    border-radius: 50px;
+    border: none;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-primary {
+    background: var(--red);
+    color: white;
+    box-shadow: 0 4px 16px rgba(230,57,70,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(230,57,70,0.5); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.1);
+    color: var(--cream);
+    border: 1.5px solid rgba(255,255,255,0.2);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.18); }
+
+  /* Score tracker */
+  .score-bar {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .score-item {
+    text-align: center;
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 12px 22px;
+  }
+
+  .score-num {
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+  }
+
+  /* Progress dots */
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 400px;
+  }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: background 0.3s;
+  }
+  .dot.done { background: var(--gold); }
+  .dot.current { background: var(--red); transform: scale(1.3); }
+
+  /* Feedback */
+  .feedback-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .fb-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 700;
+  }
+
+  .fb-got-it {
+    background: rgba(72,199,142,0.15);
+    border-color: rgba(72,199,142,0.4);
+    color: #48c78e;
+  }
+  .fb-got-it:hover { background: rgba(72,199,142,0.3); }
+
+  .fb-practice {
+    background: rgba(230,57,70,0.1);
+    border-color: rgba(230,57,70,0.3);
+    color: var(--red);
+  }
+  .fb-practice:hover { background: rgba(230,57,70,0.2); }
+
+  /* Instructions panel */
+  .instructions {
+    max-width: 480px;
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border-radius: 18px;
+    padding: 20px 24px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .instructions h3 {
+    color: var(--gold);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .instructions ol {
+    padding-left: 18px;
+  }
+
+  .instructions li {
+    color: rgba(255,255,255,0.65);
+    font-size: 0.85rem;
+    line-height: 1.7;
+    margin-bottom: 4px;
+  }
+
+  .instructions li strong { color: var(--cream); }
+
+  /* Wild card styling */
+  .card.wild {
+    background: linear-gradient(135deg, #fff8e8 0%, #fff3d4 100%);
+    box-shadow: var(--shadow), 0 0 0 4px rgba(244,165,53,0.5);
+  }
+
+  /* finished state */
+  .finish-overlay {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .finish-overlay.visible { display: flex; }
+
+  .finish-emoji { font-size: 3.5rem; margin-bottom: 16px; }
+  .finish-title { font-size: 1.6rem; font-weight: 900; color: var(--cream); margin-bottom: 8px; }
+  .finish-sub { color: rgba(255,255,255,0.5); font-size: 0.9rem; margin-bottom: 24px; }
+  .finish-score { font-size: 1.1rem; color: var(--gold); font-weight: 700; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-jp">まちインタビュー</div>
+  <div class="title-en">Town Interview Card Game · Year 7 Japanese</div>
+  <div class="divider"></div>
+</header>
+
+<!-- Mode selector -->
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('pair')" id="btn-pair">👫 Pair Mode</button>
+  <button class="mode-btn" onclick="setMode('solo')" id="btn-solo">🃏 Solo Practice</button>
+</div>
+
+<!-- Score -->
+<div class="score-bar">
+  <div class="score-item">
+    <div class="score-num" id="score-done">0</div>
+    <div class="score-label">Cards Done</div>
+  </div>
+  <div class="score-item">
+    <div class="score-num" id="score-got">0</div>
+    <div class="score-label">✓ Got it!</div>
+  </div>
+  <div class="score-item">
+    <div class="score-num" id="score-left">0</div>
+    <div class="score-label">Remaining</div>
+  </div>
+</div>
+
+<!-- Progress dots -->
+<div class="progress-dots" id="progress-dots"></div>
+
+<!-- Card -->
+<div class="card-area">
+  <div class="card" id="main-card">
+
+    <!-- Normal card content -->
+    <div id="card-content">
+      <div class="card-tag tag-ask" id="card-tag">QUESTION</div>
+      <div class="card-number" id="card-number">1 / 15</div>
+
+      <div class="hiragana-q" id="card-hiragana">どんなまちですか。</div>
+      <div class="romaji-hint" id="card-romaji">Donna machi desu ka.</div>
+      <div class="english-sub" id="card-english">What kind of town is it?</div>
+
+      <button class="hint-toggle" id="hint-btn" onclick="toggleScaffold()">💡 Show answer scaffold</button>
+
+      <div class="answer-scaffold" id="scaffold">
+        <div class="label">Answer scaffold</div>
+        <div id="scaffold-text">＿＿まちです。</div>
+      </div>
+    </div>
+
+    <!-- Finished state -->
+    <div class="finish-overlay" id="finish-overlay">
+      <div class="finish-emoji">🎉</div>
+      <div class="finish-title">よくできました！</div>
+      <div class="finish-sub">Well done — you completed the deck!</div>
+      <div class="finish-score" id="finish-score-text"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Feedback row (pair mode) -->
+<div class="feedback-row" id="feedback-row" style="max-width:480px;width:100%;margin-bottom:14px;">
+  <button class="fb-btn fb-got-it" onclick="markCard(true)">✓ Got it!</button>
+  <button class="fb-btn fb-practice" onclick="markCard(false)">↩ Needs practice</button>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="btn btn-secondary" onclick="prevCard()">← Back</button>
+  <button class="btn btn-primary" onclick="nextCard()" id="next-btn">Next Card →</button>
+  <button class="btn btn-secondary" onclick="shuffleAndRestart()" title="Shuffle">🔀</button>
+</div>
+
+<!-- Instructions -->
+<div class="instructions">
+  <h3>🎮 How to play</h3>
+  <ol>
+    <li><strong>Pair Mode:</strong> Player A reads the card aloud in Japanese. Player B answers using their town sentences. Mark ✓ or ↩ together.</li>
+    <li><strong>Solo Practice:</strong> Read the question, say your answer aloud, then flip to check the scaffold.</li>
+    <li>Use the <strong>💡 scaffold</strong> button only if you're stuck — try first without it!</li>
+    <li>Cards marked <span style="color:var(--gold);font-weight:700;">WILD</span> are creative challenge cards — use your imagination!</li>
+    <li>Shuffle and repeat the deck until you can do it confidently without scaffolds.</li>
+  </ol>
+</div>
+
+<script>
+const CARDS = [
+  // --- QUESTION cards (student asks partner) ---
+  {
+    type: 'ask',
+    hiragana: 'どんなまちですか。',
+    romaji: 'Donna machi desu ka.',
+    english: 'What kind of town is it?',
+    scaffold: '＿＿まちです。\n(e.g. しずかなまちです / にぎやかなまちです)'
+  },
+  {
+    type: 'ask',
+    hiragana: 'あなたのまちに　なにが　ありますか。',
+    romaji: 'Anata no machi ni nani ga arimasu ka.',
+    english: 'What is there in your town?',
+    scaffold: '＿＿が　あります。\n(e.g. こうえんが　あります)'
+  },
+  {
+    type: 'ask',
+    hiragana: 'まちに　がっこうが　ありますか。',
+    romaji: 'Machi ni gakkou ga arimasu ka.',
+    english: 'Is there a school in your town?',
+    scaffold: 'はい、＿＿が　あります。／いいえ、ありません。'
+  },
+  {
+    type: 'ask',
+    hiragana: 'まちは　おおきいですか。',
+    romaji: 'Machi wa ookii desu ka.',
+    english: 'Is your town big?',
+    scaffold: 'はい、おおきいまちです。／いいえ、ちいさいまちです。'
+  },
+  {
+    type: 'ask',
+    hiragana: 'まちに　えきが　ありますか。',
+    romaji: 'Machi ni eki ga arimasu ka.',
+    english: 'Is there a train station in your town?',
+    scaffold: 'はい、えきが　あります。／いいえ、ありません。'
+  },
+  {
+    type: 'ask',
+    hiragana: 'まちは　どこですか。',
+    romaji: 'Machi wa doko desu ka.',
+    english: 'Where is your town?',
+    scaffold: '＿＿の　ちかくです。(e.g. シドニーのちかくです)'
+  },
+  {
+    type: 'ask',
+    hiragana: 'まちに　みせが　ありますか。',
+    romaji: 'Machi ni mise ga arimasu ka.',
+    english: 'Are there shops in your town?',
+    scaffold: 'はい、＿＿が　あります。(e.g. スーパーが　あります)'
+  },
+  {
+    type: 'ask',
+    hiragana: 'まちに　こうえんが　ありますか。',
+    romaji: 'Machi ni kouen ga arimasu ka.',
+    english: 'Is there a park in your town?',
+    scaffold: 'はい、こうえんが　あります。／いいえ、ありません。'
+  },
+  // --- REPLY cards (student answers a given prompt) ---
+  {
+    type: 'reply',
+    hiragana: 'あなたのまちを　せつめいして　ください。',
+    romaji: 'Anata no machi wo setsumei shite kudasai.',
+    english: 'Please describe your town. (Say 2–3 sentences!)',
+    scaffold: '＿＿まちです。＿＿が　あります。＿＿も　あります。'
+  },
+  {
+    type: 'reply',
+    hiragana: 'まちの　いいところは　なんですか。',
+    romaji: 'Machi no ii tokoro wa nan desu ka.',
+    english: 'What is good about your town?',
+    scaffold: '＿＿が　あります。(name something good in your town)'
+  },
+  {
+    type: 'reply',
+    hiragana: 'まちは　にぎやかですか、しずかですか。',
+    romaji: 'Machi wa nigiyaka desu ka, shizuka desu ka.',
+    english: 'Is your town lively or quiet?',
+    scaffold: '＿＿まちです。でも、＿＿も　あります。'
+  },
+  // --- WILD cards ---
+  {
+    type: 'wild',
+    hiragana: '🌟 ワイルドカード！',
+    romaji: 'Wild Card!',
+    english: 'Describe your dream town in Japanese. Use at least 3 sentences with adjectives!',
+    scaffold: 'ゆめのまちは　＿＿まちです。＿＿が　あります。＿＿も　あります。'
+  },
+  {
+    type: 'wild',
+    hiragana: '🌟 ワイルドカード！',
+    romaji: 'Wild Card!',
+    english: 'Be the reporter! Interview your partner — ask them 2 questions about their town.',
+    scaffold: '(Make up your own questions using: まちに ＿＿が ありますか。)'
+  },
+  {
+    type: 'wild',
+    hiragana: '🌟 ワイルドカード！',
+    romaji: 'Wild Card!',
+    english: 'Describe a famous Japanese city (Tokyo, Kyoto, Osaka…) using your sentence patterns.',
+    scaffold: '＿＿は　＿＿まちです。＿＿が　あります。'
+  },
+  {
+    type: 'wild',
+    hiragana: '🌟 ワイルドカード！',
+    romaji: 'Wild Card!',
+    english: 'Listen to your partner's town description — then repeat it back in English to check understanding!',
+    scaffold: '(Active listening check — no scaffold needed!)'
+  },
+];
+
+let deck = [...CARDS];
+let current = 0;
+let scaffoldVisible = false;
+let mode = 'pair';
+let gotCount = 0;
+let doneCount = 0;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-pair').classList.toggle('active', m === 'pair');
+  document.getElementById('btn-solo').classList.toggle('active', m === 'solo');
+  document.getElementById('feedback-row').style.display = m === 'pair' ? 'flex' : 'none';
+}
+
+function renderCard(animate) {
+  const card = deck[current];
+  const el = document.getElementById('main-card');
+
+  if (animate) {
+    el.classList.add('flip-out');
+    setTimeout(() => {
+      el.classList.remove('flip-out');
+      el.classList.add('flip-in');
+      _applyCard(card, el);
+      setTimeout(() => el.classList.remove('flip-in'), 500);
+    }, 280);
+  } else {
+    _applyCard(card, el);
+  }
+  updateScore();
+  renderDots();
+}
+
+function _applyCard(card, el) {
+  // finish?
+  if (current >= deck.length) {
+    showFinish();
+    return;
+  }
+
+  document.getElementById('finish-overlay').classList.remove('visible');
+  document.getElementById('card-content').style.display = '';
+
+  const tag = document.getElementById('card-tag');
+  tag.textContent = card.type === 'ask' ? 'QUESTION' :
+                    card.type === 'reply' ? 'YOUR TURN' : '★ WILD';
+  tag.className = 'card-tag ' + (card.type === 'ask' ? 'tag-ask' : card.type === 'reply' ? 'tag-reply' : 'tag-wild');
+
+  el.className = 'card' + (card.type === 'wild' ? ' wild' : '');
+
+  document.getElementById('card-number').textContent = (current + 1) + ' / ' + deck.length;
+  document.getElementById('card-hiragana').textContent = card.hiragana;
+  document.getElementById('card-romaji').textContent = card.romaji;
+  document.getElementById('card-english').textContent = card.english;
+  document.getElementById('scaffold-text').innerHTML = card.scaffold.replace(/\n/g, '<br>');
+
+  // reset scaffold
+  scaffoldVisible = false;
+  document.getElementById('scaffold').classList.remove('visible');
+  document.getElementById('hint-btn').textContent = '💡 Show answer scaffold';
+}
+
+function toggleScaffold() {
+  scaffoldVisible = !scaffoldVisible;
+  document.getElementById('scaffold').classList.toggle('visible', scaffoldVisible);
+  document.getElementById('hint-btn').textContent = scaffoldVisible ? '🙈 Hide scaffold' : '💡 Show answer scaffold';
+}
+
+function nextCard() {
+  if (current >= deck.length) return;
+  current++;
+  if (current >= deck.length) { showFinish(); return; }
+  renderCard(true);
+}
+
+function prevCard() {
+  if (current <= 0) return;
+  current--;
+  renderCard(true);
+}
+
+function markCard(got) {
+  if (got) gotCount++;
+  doneCount++;
+  nextCard();
+}
+
+function shuffleAndRestart() {
+  deck = shuffle([...CARDS]);
+  current = 0;
+  gotCount = 0;
+  doneCount = 0;
+  renderCard(true);
+}
+
+function updateScore() {
+  document.getElementById('score-done').textContent = doneCount;
+  document.getElementById('score-got').textContent = gotCount;
+  document.getElementById('score-left').textContent = Math.max(0, deck.length - current);
+}
+
+function renderDots() {
+  const container = document.getElementById('progress-dots');
+  container.innerHTML = '';
+  deck.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < current ? ' done' : i === current ? ' current' : '');
+    container.appendChild(d);
+  });
+}
+
+function showFinish() {
+  document.getElementById('card-content').style.display = 'none';
+  document.getElementById('finish-overlay').classList.add('visible');
+  const pct = doneCount > 0 ? Math.round((gotCount / doneCount) * 100) : 0;
+  document.getElementById('finish-score-text').textContent =
+    mode === 'pair'
+      ? `You got ${gotCount} out of ${doneCount} cards right (${pct}%)`
+      : `You completed all ${deck.length} cards!`;
+  updateScore();
+}
+
+// Init
+setMode('pair');
+deck = shuffle([...CARDS]);
+renderCard(false);
+</script>
+</body>
+</html>
